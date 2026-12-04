@@ -1,0 +1,21 @@
+# --- Core API ---
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+pydantic==2.10.4
+pydantic-settings==2.7.0
+
+# --- Document reading ---
+PyMuPDF==1.25.1          # fast PDF text + page rendering (no GPU needed)
+Pillow==11.0.0
+numpy==2.2.1
+
+# --- OCR (works on CPU, supports Arabic + English) ---
+easyocr==1.7.2
+
+# --- UI ---
+streamlit==1.41.1
+requests==2.32.3
+
+# --- Dev ---
+pytest==8.3.4
