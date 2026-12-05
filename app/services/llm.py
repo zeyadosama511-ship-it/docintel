@@ -1,0 +1,79 @@
+"""LLM providers behind one tiny interface.
+
+Every provider takes a prompt + a Pydantic model, and returns a raw JSON string.
+Switching provider = changing LLM_PROVIDER in .env. Nothing else changes.
+"""
+from typing import Protocol
+
+import requests
+from pydantic import BaseModel
+
+from app.config import settings
+
+
+class LLMError(RuntimeError):
+    pass
+
+
+class LLMProvider(Protocol):
+    name: str
+
+    def generate_json(self, prompt: str, schema: type[BaseModel]) -> str: ...
+
+
+class GeminiProvider:
+    """Google Gemini (free tier). Key from https://aistudio.google.com/apikey"""
+
+    name = "gemini"
+
+    def __init__(self) -> None:
+        if not settings.gemini_api_key:
+            raise LLMError("GEMINI_API_KEY is missing. Put it in the .env file.")
+        from google import genai
+
+        self._client = genai.Client(api_key=settings.gemini_api_key)
+
+    def generate_json(self, prompt: str, schema: type[BaseModel]) -> str:
+        try:
+            response = self._client.models.generate_content(
+                model=settings.gemini_model,
+                contents=prompt,
+                config={
+                    "response_mime_type": "application/json",
+                    "response_schema": schema,
+                    "temperature": 0.1,
+                },
+            )
+        except Exception as exc:
+            raise LLMError(f"Gemini request failed: {exc}") from exc
+        return response.text
+
+
+class OllamaProvider:
+    """Local model through Ollama (https://ollama.com). Fully offline, slower on CPU."""
+
+    name = "ollama"
+
+    def generate_json(self, prompt: str, schema: type[BaseModel]) -> str:
+        try:
+            resp = requests.post(
+                f"{settings.ollama_url}/api/chat",
+                json={
+                    "model": settings.ollama_model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "format": schema.model_json_schema(),
+                    "stream": False,
+                    "options": {"temperature": 0.1},
+                },
+                timeout=600,
+            )
+            resp.raise_for_status()
+        except requests.RequestException as exc:
+            raise LLMError(f"Ollama request failed (is `ollama serve` running?): {exc}") from exc
+        return resp.json()["message"]["content"]
+
+
+def get_provider() -> LLMProvider:
+    if settings.llm_provider == "ollama":
+        return OllamaProvider()
+    return GeminiProvider()

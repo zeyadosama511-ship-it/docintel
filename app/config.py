@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -6,12 +8,22 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    # --- Upload / OCR ---
     max_file_size_mb: int = 20
     # If a PDF page has fewer characters than this, treat it as scanned and run OCR
     min_chars_for_native_text: int = 30
     # Resolution used when turning a scanned PDF page into an image for OCR
     ocr_dpi: int = 200
     ocr_languages: list[str] = ["ar", "en"]
+
+    # --- LLM (Step 2) ---
+    llm_provider: Literal["gemini", "ollama"] = "gemini"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.8-flash"
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:3b"
+    # Long documents are cut to this many characters before going to the LLM
+    max_llm_chars: int = 15000
 
 
 settings = Settings()
