@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     # Long documents are cut to this many characters before going to the LLM
     max_llm_chars: int = 15000
 
+    # --- RAG (Step 3) ---
+    # Multilingual (Arabic + English), small enough for CPU. Downloaded once (~470 MB).
+    embedding_model: str = "intfloat/multilingual-e5-small"
+    index_dir: str = "data/index"
+    chunk_size: int = 800       # characters per chunk
+    chunk_overlap: int = 150    # characters shared between neighbouring chunks
+    top_k: int = 4              # how many chunks go to the LLM as context
+
 
 settings = Settings()
 

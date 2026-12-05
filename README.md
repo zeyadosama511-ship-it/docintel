@@ -11,11 +11,17 @@ Understand Arabic & English documents (PDFs, scans, photos) with free, CPU-only 
   - Classifies the document (invoice, contract, CV, academic, ...)
   - Summary + key fields as validated JSON (auto-retry on bad LLM output)
   - Pluggable LLM: Gemini free tier or local Ollama — switch from `.env`
+- **Step 3:** Chat with your documents (RAG)
+  - Page-aware chunking with overlap
+  - Local multilingual embeddings (`multilingual-e5-small`, CPU, Arabic + English)
+  - NumPy vector store with cosine search, persisted to disk
+  - Answers grounded in the document, with **verified page citations** (hallucinated pages are dropped)
+  - Says "not in the document" instead of guessing
 
 ## 🗺️ Roadmap
 - [x] Step 1 — Text extraction (PDF + OCR)
 - [x] Step 2 — Document classification + structured data extraction (JSON, validated with Pydantic)
-- [ ] Step 3 — Chat with your documents (RAG) with page citations
+- [x] Step 3 — Chat with your documents (RAG) with page citations
 - [ ] Step 4 — Docker, background jobs, evaluation metrics, deployment
 
 ## 🚀 Run locally
@@ -33,6 +39,15 @@ uvicorn app.main:app --reload
 streamlit run ui/streamlit_app.py
 ```
 
+## 🔌 API
+| Method | Endpoint | What it does |
+|---|---|---|
+| POST | `/documents/extract` | File → text per page |
+| POST | `/documents/analyze` | File → type, summary, key fields |
+| POST | `/documents/index` | File → ready for questions (returns `doc_id`) |
+| GET | `/documents` | List indexed documents |
+| POST | `/documents/{doc_id}/ask` | Question → answer + cited pages |
+
 ## 🧪 Tests
 ```bash
 pytest -v
@@ -49,6 +64,10 @@ app/
     ocr.py             # EasyOCR wrapper (lazy-loaded)
     llm.py             # Gemini / Ollama providers (one interface)
     analyzer.py        # classification + key-field extraction
+    chunker.py         # pages → overlapping chunks (keeps page numbers)
+    embeddings.py      # text → vectors (multilingual-e5, local)
+    vector_store.py    # save / search vectors (NumPy, cosine similarity)
+    rag.py             # retrieve → generate → verify citations
 ui/streamlit_app.py    # demo UI
 tests/                 # pytest
 ```

@@ -59,3 +59,52 @@ class AnalysisResult(BaseModel):
     analysis: DocumentAnalysis
     llm_provider: str
     llm_time_sec: float
+
+
+# ---------- Step 3: chat with your document (RAG) ----------
+class Chunk(BaseModel):
+    chunk_id: int
+    page_number: int
+    text: str
+
+
+class IndexResult(BaseModel):
+    doc_id: str
+    filename: str
+    page_count: int
+    chunk_count: int
+    processing_time_sec: float
+
+
+class IndexedDocument(BaseModel):
+    doc_id: str
+    filename: str
+    chunk_count: int
+
+
+class AskRequest(BaseModel):
+    question: str = Field(..., min_length=2, max_length=1000)
+    top_k: int | None = Field(default=None, ge=1, le=10)
+
+
+class ChatAnswer(BaseModel):
+    """What the LLM must return when answering a question."""
+
+    answer: str = Field(description="The answer, in the same language as the question")
+    answer_found: bool = Field(description="false if the context does not contain the answer")
+    source_pages: list[int] = Field(description="Page numbers from the context that support the answer")
+
+
+class SourceChunk(BaseModel):
+    page_number: int
+    text: str
+    score: float
+
+
+class AskResponse(BaseModel):
+    question: str
+    answer: str
+    answer_found: bool
+    cited_pages: list[int]
+    sources: list[SourceChunk]
+    time_sec: float

@@ -5,8 +5,10 @@ Switching provider = changing LLM_PROVIDER in .env. Nothing else changes.
 """
 from typing import Protocol
 
+from typing import TypeVar
+
 import requests
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app.config import settings
 
@@ -77,3 +79,21 @@ def get_provider() -> LLMProvider:
     if settings.llm_provider == "ollama":
         return OllamaProvider()
     return GeminiProvider()
+
+
+T = TypeVar("T", bound=BaseModel)
+
+
+def generate_validated(provider: LLMProvider, prompt: str, schema: type[T], retries: int = 1) -> T:
+    """Ask the LLM for JSON, validate it with Pydantic, retry if it comes back broken.
+
+    Shared by the analyzer (Step 2) and the RAG chat (Step 3).
+    """
+    last_error: Exception | None = None
+    for _ in range(retries + 1):
+        raw = provider.generate_json(prompt, schema)
+        try:
+            return schema.model_validate_json(raw)
+        except ValidationError as exc:
+            last_error = exc
+    raise LLMError(f"The LLM returned invalid data: {last_error}")

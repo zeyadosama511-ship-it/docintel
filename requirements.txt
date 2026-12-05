@@ -1,24 +1,32 @@
+# Minimum versions (>=) instead of exact pins, so pip can find a combination
+# that works together without endless backtracking.
+
 # --- Core API ---
-fastapi==0.115.6
-uvicorn[standard]==0.32.1
-python-multipart==0.0.20
-pydantic==2.10.4
-pydantic-settings==2.7.0
+fastapi>=0.115
+uvicorn[standard]>=0.32
+python-multipart>=0.0.20
+pydantic>=2.10
+pydantic-settings>=2.7
 
 # --- Document reading ---
-PyMuPDF==1.25.1          # fast PDF text + page rendering (no GPU needed)
-Pillow==11.0.0
-numpy==2.2.1
+PyMuPDF>=1.25
+Pillow>=11.0
+numpy>=2.0
 
-# --- OCR (works on CPU, supports Arabic + English) ---
-easyocr==1.7.2
+# --- OCR ---
+easyocr>=1.7.2
 
 # --- LLM (Step 2) ---
-google-genai          # Gemini free tier
+google-genai
+
+# --- RAG (Step 3) ---
+sentence-transformers>=6.0
+sentencepiece
+protobuf
 
 # --- UI ---
-streamlit==1.41.1
-requests==2.32.3
+streamlit>=1.41
+requests>=2.32
 
 # --- Dev ---
-pytest==8.3.4
+pytest>=8.3

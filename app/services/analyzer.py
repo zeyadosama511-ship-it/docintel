@@ -1,9 +1,7 @@
 """Step 2: classify the document and pull out its key data as validated JSON."""
-from pydantic import ValidationError
-
 from app.config import settings
 from app.schemas import DocumentAnalysis
-from app.services.llm import LLMError, LLMProvider
+from app.services.llm import LLMError, LLMProvider, generate_validated
 
 PROMPT_TEMPLATE = """You are a document analysis system. You handle Arabic and English documents.
 The text below was extracted from a document (it may contain OCR mistakes — be tolerant of them).
@@ -28,13 +26,4 @@ def analyze_text(text: str, provider: LLMProvider, retries: int = 1) -> Document
         raise LLMError("The document has no readable text to analyze.")
 
     prompt = PROMPT_TEMPLATE.format(text=text[: settings.max_llm_chars])
-    last_error: Exception | None = None
-
-    for _ in range(retries + 1):
-        raw = provider.generate_json(prompt, DocumentAnalysis)
-        try:
-            return DocumentAnalysis.model_validate_json(raw)
-        except ValidationError as exc:  # the model returned bad JSON -> try once more
-            last_error = exc
-
-    raise LLMError(f"The LLM returned invalid data: {last_error}")
+    return generate_validated(provider, prompt, DocumentAnalysis, retries=retries)
