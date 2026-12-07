@@ -42,7 +42,7 @@ class VectorStore:
         meta = {"filename": filename, "chunks": [c.model_dump() for c in chunks]}
         meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
 
-    def _load(self, doc_id: str) -> tuple[dict, list[Chunk], np.ndarray]:
+    def load(self, doc_id: str) -> tuple[dict, list[Chunk], np.ndarray]:
         vec_path, meta_path = self._paths(doc_id)
         if not (vec_path.exists() and meta_path.exists()):
             raise DocumentNotFound(doc_id)
@@ -51,7 +51,7 @@ class VectorStore:
         return meta, chunks, np.load(vec_path)
 
     def search(self, doc_id: str, query_vector: np.ndarray, top_k: int) -> list[tuple[Chunk, float]]:
-        _, chunks, vectors = self._load(doc_id)
+        _, chunks, vectors = self.load(doc_id)
         if not chunks:
             return []
         scores = vectors @ query_vector                    # cosine similarity per chunk

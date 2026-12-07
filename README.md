@@ -17,6 +17,11 @@ Understand Arabic & English documents (PDFs, scans, photos) with free, CPU-only 
   - NumPy vector store with cosine search, persisted to disk
   - Answers grounded in the document, with **verified page citations** (hallucinated pages are dropped)
   - Says "not in the document" instead of guessing
+- **Step 4a:** Better retrieval
+  - **Hybrid search**: embeddings (meaning) + BM25 (exact words, written from scratch), merged with Reciprocal Rank Fusion
+  - Repeated headers/footers removed before chunking (kept once, so facts in them aren't lost)
+  - Embedding model preloaded at server start
+  - `scripts/evaluate.py`: Hit@k / MRR for vector-only vs hybrid on your own questions
 
 ## 🗺️ Roadmap
 - [x] Step 1 — Text extraction (PDF + OCR)
@@ -48,6 +53,16 @@ streamlit run ui/streamlit_app.py
 | GET | `/documents` | List indexed documents |
 | POST | `/documents/{doc_id}/ask` | Question → answer + cited pages |
 
+## 🛠️ Troubleshooting
+- **Embedding model download stalls** (first `/documents/index` call): download it once by hand.
+  PowerShell: `$env:HF_HUB_DISABLE_XET="1"` then
+  `python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('intfloat/multilingual-e5-small')"`
+
+## 📏 Evaluate retrieval
+```bash
+python scripts/evaluate.py "path/to/file.pdf" eval/questions.json
+```
+
 ## 🧪 Tests
 ```bash
 pytest -v
@@ -67,7 +82,11 @@ app/
     chunker.py         # pages → overlapping chunks (keeps page numbers)
     embeddings.py      # text → vectors (multilingual-e5, local)
     vector_store.py    # save / search vectors (NumPy, cosine similarity)
-    rag.py             # retrieve → generate → verify citations
+    rag.py             # hybrid retrieve → generate → verify citations
+    bm25.py            # keyword search (BM25) from scratch
+    cleaner.py         # strip repeated page headers / footers
+scripts/evaluate.py    # retrieval accuracy: Hit@k, MRR
+eval/questions.json    # your test questions + the page each answer is on
 ui/streamlit_app.py    # demo UI
 tests/                 # pytest
 ```

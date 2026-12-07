@@ -1,0 +1,127 @@
+[
+  {
+    "question": "Who discovered the Resolution Principle and in which year?",
+    "pages": [
+      5
+    ]
+  },
+  {
+    "question": "Who developed the first Prolog interpreter and where?",
+    "pages": [
+      5
+    ]
+  },
+  {
+    "question": "What does the name Prolog stand for?",
+    "pages": [
+      5
+    ]
+  },
+  {
+    "question": "Which 1980s project chose Prolog as its core language?",
+    "pages": [
+      5
+    ]
+  },
+  {
+    "question": "What is a runnable specification?",
+    "pages": [
+      6,
+      7
+    ]
+  },
+  {
+    "question": "Show the Python implementation that checks if a list is sorted",
+    "pages": [
+      6
+    ]
+  },
+  {
+    "question": "How does Prolog define a sorted list?",
+    "pages": [
+      7
+    ]
+  },
+  {
+    "question": "Why is logic programming powerful? reduced gap, verification, flexibility",
+    "pages": [
+      7
+    ]
+  },
+  {
+    "question": "What are the applications of logic programming?",
+    "pages": [
+      8,
+      9
+    ]
+  },
+  {
+    "question": "How is logic programming used in computational law and compliance?",
+    "pages": [
+      8
+    ]
+  },
+  {
+    "question": "What is the difference between imperative and declarative programming?",
+    "pages": [
+      3,
+      4
+    ]
+  },
+  {
+    "question": "What is the driving directions analogy for imperative programming?",
+    "pages": [
+      3
+    ]
+  },
+  {
+    "question": "Show the factorial example written in Prolog",
+    "pages": [
+      4,
+      5
+    ]
+  },
+  {
+    "question": "What are the core principles of object-oriented programming?",
+    "pages": [
+      1
+    ]
+  },
+  {
+    "question": "Which languages are used for functional programming?",
+    "pages": [
+      2
+    ]
+  },
+  {
+    "question": "ايه هي لغات البرمجة المنطقية؟",
+    "pages": [
+      2
+    ]
+  },
+  {
+    "question": "مين اللي اكتشف الـ Resolution Principle؟",
+    "pages": [
+      5
+    ]
+  },
+  {
+    "question": "ايه استخدامات البرمجة المنطقية في معالجة اللغات الطبيعية؟",
+    "pages": [
+      8
+    ]
+  },
+  {
+    "question": "ايه الفرق بين البرمجة الامرية والتصريحية؟",
+    "pages": [
+      3,
+      4
+    ]
+  },
+  {
+    "question": "ايه هي الـ Knowledge Base في البرمجة المنطقية؟",
+    "pages": [
+      2
+    ]
+  }
+]

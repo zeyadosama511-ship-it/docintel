@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     index_dir: str = "data/index"
     chunk_size: int = 800       # characters per chunk
     chunk_overlap: int = 150    # characters shared between neighbouring chunks
+    preload_models: bool = True  # load the embedding model at startup, not on the first request
     top_k: int = 4              # how many chunks go to the LLM as context
 
 

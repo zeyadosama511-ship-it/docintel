@@ -7,9 +7,13 @@ Ask   (every question):      question -> vector -> top-k similar chunks -> LLM a
 import time
 import uuid
 
+import numpy as np
+
 from app.config import settings
 from app.schemas import AskResponse, ChatAnswer, ExtractionResult, IndexResult, SourceChunk
+from app.services.bm25 import BM25
 from app.services.chunker import chunk_pages
+from app.services.cleaner import remove_repeated_lines
 from app.services.embeddings import Embedder
 from app.services.llm import LLMError, LLMProvider, generate_validated
 from app.services.vector_store import VectorStore
@@ -33,7 +37,8 @@ Question: {question}
 
 def index_document(extraction: ExtractionResult, embedder: Embedder, store: VectorStore) -> IndexResult:
     start = time.perf_counter()
-    chunks = chunk_pages(extraction.pages, settings.chunk_size, settings.chunk_overlap)
+    pages = remove_repeated_lines(extraction.pages)
+    chunks = chunk_pages(pages, settings.chunk_size, settings.chunk_overlap)
     if not chunks:
         raise LLMError("The document has no readable text to index.")
 
@@ -50,6 +55,40 @@ def index_document(extraction: ExtractionResult, embedder: Embedder, store: Vect
     )
 
 
+_bm25_cache: dict[str, BM25] = {}
+
+
+def hybrid_search(doc_id: str, question: str, embedder: Embedder, store: VectorStore, top_k: int):
+    """Combine meaning-search (embeddings) and word-search (BM25) with Reciprocal Rank Fusion.
+
+    RRF ignores the raw scores (they live on different scales) and uses only the RANK
+    each method gave a chunk:  score = 1/(60 + rank_vectors) + 1/(60 + rank_bm25).
+    A chunk ranked high by both methods wins; a chunk only one method likes still gets a chance.
+    """
+    _, chunks, vectors = store.load(doc_id)
+    if not chunks:
+        return []
+
+    cosine = vectors @ embedder.embed_query(question)
+
+    if doc_id not in _bm25_cache:
+        _bm25_cache[doc_id] = BM25([c.text for c in chunks])
+    keyword = np.array(_bm25_cache[doc_id].scores(question))
+
+    fused = np.zeros(len(chunks))
+    for scores in (cosine, keyword):
+        if not scores.any():          # BM25 finds no shared word -> it has no opinion
+            continue
+        order = np.argsort(-scores)
+        for rank, idx in enumerate(order):
+            if scores is keyword and keyword[idx] == 0:
+                break                 # a chunk with no matching word gets nothing from BM25
+            fused[idx] += 1.0 / (60 + rank)
+
+    best = np.argsort(-fused)[:top_k]
+    return [(chunks[i], float(cosine[i])) for i in best]
+
+
 def answer_question(
     doc_id: str,
     question: str,
@@ -60,8 +99,8 @@ def answer_question(
 ) -> AskResponse:
     start = time.perf_counter()
 
-    # 1. Retrieve: find the chunks closest in meaning to the question
-    hits = store.search(doc_id, embedder.embed_query(question), top_k or settings.top_k)
+    # 1. Retrieve: hybrid search = closest in meaning + exact word matches
+    hits = hybrid_search(doc_id, question, embedder, store, top_k or settings.top_k)
     context = "\n\n".join(f"[Page {chunk.page_number}]\n{chunk.text}" for chunk, _ in hits)
 
     # 2. Generate: the LLM answers from those chunks only

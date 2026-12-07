@@ -1,4 +1,6 @@
+import logging
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -20,10 +22,24 @@ from app.services.llm import LLMError, get_provider
 from app.services.rag import answer_question, index_document
 from app.services.vector_store import DocumentNotFound, VectorStore
 
+log = logging.getLogger("docintel")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Load the heavy models BEFORE the first request, so no user waits for them."""
+    if settings.preload_models:
+        log.warning("Loading embedding model...")
+        await run_in_threadpool(get_embedder)
+        log.warning("Embedding model ready.")
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="DocIntel API",
     description="AI Document Intelligence — Arabic & English document understanding",
-    version="0.3.0",
+    version="0.4.0",
 )
 
 store = VectorStore(settings.index_dir)
