@@ -1,3 +1,16 @@
+---
+title: DocIntel
+emoji: 📄
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
+# 📄 DocIntel — AI Document Intelligence
+
+Understand Arabic & English documents ...
 # 📄 DocIntel — AI Document Intelligence
 
 Understand Arabic & English documents (PDFs, scans, photos) with free, CPU-only AI.
