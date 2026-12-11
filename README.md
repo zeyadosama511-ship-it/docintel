@@ -1,4 +1,4 @@
-# 📄 DocIntel — AI Document Intelligence
+#  DocIntel — AI Document Intelligence
 
 Upload a PDF, scan or photo — in **Arabic or English** — and DocIntel reads it, classifies it, extracts the key fields, and lets you **chat with it**. Every answer comes with verified page citations, and it says *"not in the document"* instead of guessing.
 
@@ -10,19 +10,19 @@ Runs on a normal laptop: **CPU-only, free tools** (local embeddings + OCR, Gemin
 
 <!-- Demo video: drag the .mp4 into the GitHub editor and paste the link on its own line here -->
 
-## ✨ What it does
+##  What it does
 
 | | |
 |---|---|
-| 📝 **Smart text extraction** | Digital PDFs use the embedded text (fast and exact). Scanned pages and images go through OCR (EasyOCR, Arabic + English). |
-| 🧠 **Document understanding** | Classifies the document (invoice, contract, CV, academic, ...), writes a summary and extracts key fields as **validated JSON** (Pydantic, with automatic retry on bad LLM output). |
-| 💬 **Chat with the document (RAG)** | Hybrid retrieval, answers grounded in the text, **page citations that are verified** (a page the model "invents" is dropped), and an honest refusal when the answer isn't there. |
+|  **Smart text extraction** | Digital PDFs use the embedded text (fast and exact). Scanned pages and images go through OCR (EasyOCR, Arabic + English). |
+|  **Document understanding** | Classifies the document (invoice, contract, CV, academic, ...), writes a summary and extracts key fields as **validated JSON** (Pydantic, with automatic retry on bad LLM output). |
+|  **Chat with the document (RAG)** | Hybrid retrieval, answers grounded in the text, **page citations that are verified** (a page the model "invents" is dropped), and an honest refusal when the answer isn't there. |
 
 <p align="center">
   <img src="docs/analyze.png" alt="Analysis result: type, summary and key fields" width="880">
 </p>
 
-## 💬 Example
+##  Example
 
 Asked on a university lecture about the backpropagation algorithm (29 pages):
 
@@ -36,7 +36,7 @@ Asked on a university lecture about the backpropagation algorithm (29 pages):
   <img src="docs/chat.png" alt="Chat with a document: answer with page citation" width="880">
 </p>
 
-## 🧩 How it works
+##  How it works
 
 ```
             ┌────────────── index (once per document) ──────────────┐
@@ -56,7 +56,7 @@ Design decisions worth knowing:
 - **Transient API errors** (503 / 429 from Gemini) are retried with exponential backoff.
 - **Safe uploads** — size limit, extension whitelist, and document ids are validated against path traversal.
 
-## 📊 Measured retrieval quality
+##  Measured retrieval quality
 
 Evaluated with `scripts/evaluate.py` on one 9-page English lecture PDF with **20 hand-verified questions** (15 English, 5 Arabic). A question counts as a hit if a chunk from the correct page is in the top-k.
 
@@ -67,7 +67,7 @@ Evaluated with `scripts/evaluate.py` on one 9-page English lecture PDF with **20
 
 Honest reading: hybrid search helped on exact-term questions (one question moved from rank 2 to rank 1), but with 20 questions on one document the gain is small and I did not tune weights on it.
 
-## ⚠️ Known limitations
+##  Known limitations
 
 - **Broad questions** such as *"What are the applications of logic programming?"* can miss: the word "applications" also appears on intro pages, so the right pages ranked 7th–10th (outside the top-4).
 - **Arabic retrieval is a bit weaker** than English in my test (two of five Arabic questions only reached rank 3 and 4).
@@ -77,7 +77,7 @@ Honest reading: hybrid search helped on exact-term questions (one question moved
 - The evaluation set is small and comes from a single document.
 - Indexes are stored on local disk (`data/`); there is no multi-user or authentication layer.
 
-## 🚀 Run locally
+##  Run locally
 
 ```bash
 python -m venv .venv
@@ -107,7 +107,7 @@ docker run -p 7860:7860 -e GEMINI_API_KEY=your_key docintel   # UI at http://loc
 
 > I wrote this image but have not been able to build it on my own machine yet.
 
-## 🔌 API
+##  API
 
 | Method | Endpoint | What it does |
 |---|---|---|
@@ -117,7 +117,7 @@ docker run -p 7860:7860 -e GEMINI_API_KEY=your_key docintel   # UI at http://loc
 | GET | `/documents` | List indexed documents |
 | POST | `/documents/{doc_id}/ask` | Question → answer + cited pages |
 
-## 🧪 Tests and evaluation
+##  Tests and evaluation
 
 ```bash
 pytest -v                                                    # unit tests
@@ -126,14 +126,14 @@ python scripts/evaluate.py "path/to/file.pdf" eval/questions.json   # Hit@k / MR
 
 Tests cover extraction routing, the analyzer, chunking, RAG (with mocked embeddings and LLM), BM25, header/footer cleaning, hybrid search and the LLM retry logic.
 
-## 🛠️ Troubleshooting
+##  Troubleshooting
 
 - **Embedding model download stalls** on the first `/documents/index` call. PowerShell: `$env:HF_HUB_DISABLE_XET="1"` and then
   `python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('intfloat/multilingual-e5-small')"`
 - **`503 UNAVAILABLE` from Gemini** means Google's free tier is busy; the app retries automatically, otherwise try again in a minute.
 - **"The API is not running"** in the UI: start `uvicorn` first (see above).
 
-## 🏗️ Project structure
+##  Project structure
 
 ```
 app/
@@ -157,6 +157,6 @@ ui/                    # Streamlit UI (streamlit_app.py + style.css)
 tests/                 # pytest
 ```
 
-## 🧱 Tech stack
+##  Tech stack
 
 Python · FastAPI · Pydantic v2 · Streamlit · PyMuPDF · EasyOCR · sentence-transformers (`multilingual-e5-small`) · NumPy · Google Gemini API / Ollama · pytest · Docker
