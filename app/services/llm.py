@@ -3,9 +3,8 @@
 Every provider takes a prompt + a Pydantic model, and returns a raw JSON string.
 Switching provider = changing LLM_PROVIDER in .env. Nothing else changes.
 """
-from typing import Protocol
-
-from typing import TypeVar
+import time
+from typing import Protocol, TypeVar
 
 import requests
 from pydantic import BaseModel, ValidationError
@@ -23,6 +22,15 @@ class LLMProvider(Protocol):
     def generate_json(self, prompt: str, schema: type[BaseModel]) -> str: ...
 
 
+GEMINI_MAX_ATTEMPTS = 4          # waits 2s, 4s, 8s between attempts
+_TRANSIENT_CODES = {429, 500, 502, 503, 504}
+
+
+def _is_transient(exc: Exception) -> bool:
+    code = getattr(exc, "code", None)
+    return code in _TRANSIENT_CODES or "UNAVAILABLE" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc)
+
+
 class GeminiProvider:
     """Google Gemini (free tier). Key from https://aistudio.google.com/apikey"""
 
@@ -36,19 +44,27 @@ class GeminiProvider:
         self._client = genai.Client(api_key=settings.gemini_api_key)
 
     def generate_json(self, prompt: str, schema: type[BaseModel]) -> str:
-        try:
-            response = self._client.models.generate_content(
-                model=settings.gemini_model,
-                contents=prompt,
-                config={
-                    "response_mime_type": "application/json",
-                    "response_schema": schema,
-                    "temperature": 0.1,
-                },
-            )
-        except Exception as exc:
-            raise LLMError(f"Gemini request failed: {exc}") from exc
-        return response.text
+        delay = 2.0
+        for attempt in range(1, GEMINI_MAX_ATTEMPTS + 1):
+            try:
+                response = self._client.models.generate_content(
+                    model=settings.gemini_model,
+                    contents=prompt,
+                    config={
+                        "response_mime_type": "application/json",
+                        "response_schema": schema,
+                        "temperature": 0.1,
+                    },
+                )
+                return response.text
+            except Exception as exc:
+                # 503 "high demand" / 429 "rate limit" are temporary: wait and try again
+                if _is_transient(exc) and attempt < GEMINI_MAX_ATTEMPTS:
+                    time.sleep(delay)
+                    delay *= 2
+                    continue
+                raise LLMError(f"Gemini request failed: {exc}") from exc
+        raise LLMError("Gemini request failed")  # unreachable, keeps type checkers happy
 
 
 class OllamaProvider:
